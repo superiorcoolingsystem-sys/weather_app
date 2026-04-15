@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+         body{
+            font-family: Arial;
+            text-align: center;
+            background: linear-gradient(to right, #0A2C64, #1e90ff);
+            color: white;
+        }
+        
+        table{
+            margin: auto;
+            
+            
+        }
+
+        th{
+            background-color: blue;
+            color: white;
+        }
+
+
+        td{
+            background-color: green;
+            color: white;
+        }
+
+        #weather_table{
+            display: none;
+        }
+
+        button{
+            background-color: orange;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1 align="center">Weather Ninja</h1>
+    <p align="center">Enter your location to see the weather</p>
+    <form onsubmit="getWeather(event)" style="text-align:center";>
+        <input type="text" id="text">
+        <button>search</button><br>
+        <br>
+    </form>
+        <table id="weather_table" border="1">
+            <tr>
+                <th>temperature</th>
+                <th>condition</th>
+                <th>humidity</th>
+                <th>wind_speed</th>
+                
+                        
+            </tr>
+
+            <tr>
+                <td id="temperature"></td>
+                <td id="condition"></td>
+                <td id="humidity"></td>
+                <td id="wind_speed"></td>
+            
+
+
+            </tr>
+        </table>
+</body>
+</html>
+
+<script>
+      async function getWeather(event) {
+        event.preventDefault();
+
+        let city=document.getElementById("text").value;
+
+          try {
+        // Step 1: City ko latitude-longitude me convert karo
+        let geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}`;
+        let geoRes = await fetch(geoUrl);
+        let geoData = await geoRes.json();
+
+         if (!geoData.results) {
+            alert("City not found ❌");
+            return;
+        }
+
+
+        let lat = geoData.results[0].latitude;
+        let lon = geoData.results[0].longitude;
+
+        // Step 2: Weather data fetch karo
+        let weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relativehumidity_2m`;
+        let weatherRes = await fetch(weatherUrl);
+        let weatherData = await weatherRes.json();
+
+
+
+       
+
+    document.getElementById("temperature").innerText =
+            weatherData.current_weather.temperature + "°C";
+
+        let code=weatherData.current_weather.weathercode;
+        let conditionText="";
+        if (code===0) conditionText="☀️sunny";
+        else if (code <=3) conditionText="☁️cloudy";
+        else if (code >=41) conditionText="🌫️fog";
+        else if (code >=61) conditionText="🌧️";
+        document.getElementById("condition").innerText=conditionText;
+
+        document.getElementById("wind_speed").innerText =
+            weatherData.current_weather.windspeed + " km/h";
+
+        // humidity (hourly data se le rahe)
+        document.getElementById("humidity").innerText =
+            weatherData.hourly.relativehumidity_2m[0] + "%";
+
+    
+    document.getElementById("weather_table").style.display="table";
+          
+
+        }   catch (error) {
+        console.log(error);
+        alert("Error fetching data ");
+    }
+   
+}  
+
+        
+</script>
